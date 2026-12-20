@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#166534" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>AgroSeguimiento · Control Agrícola</title>
+
+  <!-- Leaflet para mapa interactivo (carga con internet; si no hay señal, igual funciona por coordenadas) -->
+  <link rel="stylesheet" href="./leaflet.css" />
+  <script src="./leaflet.js"></script>
+
+  <link rel="stylesheet" href="./estilos.css">
+</head>
+<body>
+<div id="aviso" style="position:fixed;top:60px;background:#fff4cc;padding:12px;z-index:99999">Si este aviso permanece, comprueba que app.js esté junto a index.html y recarga la página.</div>
+
+<header>
+  <div>
+    <h1>🌱 AgroSeguimiento</h1>
+    <small>Registro de Productores y Seguimiento de Producción</small>
+  </div>
+  <div class="header-actions">
+    <button class="icon-btn" title="Guardar respaldo JSON" onclick="exportBackupJSON()">💾</button>
+    <button class="icon-btn" title="Cargar respaldo JSON" onclick="document.getElementById('importFile').click()">📂</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importBackupJSON(event)" />
+  </div>
+</header>
+
+<main>
+  <!-- TAB 1: PRODUCTORES (CONSULTA Y FILTRO POR RUBRO) -->
+  <section id="tab-productores" class="tab-view active">
+    <div class="kpi-grid">
+      <div class="kpi-card">
+        <div class="num" id="kpi-productores">0</div>
+        <div class="lbl">Productores</div>
+      </div>
+      <div class="kpi-card">
+        <div class="num" id="kpi-ha">0.0</div>
+        <div class="lbl">Ha Totales</div>
+      </div>
+      <div class="kpi-card">
+        <div class="num" id="kpi-rubros-activos">0</div>
+        <div class="lbl">Rubros Act.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="form-group">
+        <label>🔎 Buscar productor por nombre o cédula</label>
+        <input type="search" id="searchInput" placeholder="Ej. Juan Pérez o 4-123-456..." oninput="renderProducers()" />
+      </div>
+      <div class="grid-2">
+        <div class="form-group" style="margin-bottom:0;">
+          <label>🌾 Filtrar por rubro</label>
+          <select id="filterRubro" onchange="renderProducers()">
+            <option value="">Todos los rubros</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label>📍 Filtrar por área</label>
+          <select id="filterArea" onchange="renderProducers()">
+            <option value="">Todas las áreas</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div style="margin-bottom:12px;">
+      <button class="btn btn-primary btn-block" onclick="openNewProducer()">+ Registrar Nuevo Productor</button>
+    </div>
+
+    <div id="producers-list"></div>
+  </section>
+
+  <!-- TAB 2: REGISTRO (NUEVO / EDITAR PRODUCTOR) -->
+  <section id="tab-registro" class="tab-view">
+    <div class="card">
+      <h2 class="section-title" id="form-title">➕ Registrar Productor y Rubros</h2>
+      <form id="producerForm" onsubmit="saveProducer(event)">
+        <input type="hidden" id="edit-id" value="" />
+
+        <div class="form-group">
+          <label>Nombre completo del productor *</label>
+          <input type="text" id="f-nombre" required placeholder="Ej. María Gómez" />
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Cédula *</label>
+            <input type="text" id="f-cedula" required placeholder="Ej. 4-765-1234" />
+          </div>
+          <div class="form-group">
+            <label>Teléfono / WhatsApp</label>
+            <input type="tel" id="f-telefono" placeholder="Ej. 6123-4567" />
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Área de producción *</label>
+            <select id="f-area" required></select>
+          </div>
+          <div class="form-group">
+            <label>Comunidad / Sector</label>
+            <input type="text" id="f-comunidad" placeholder="Ej. San Andrés / Dominical" />
+          </div>
+        </div>
+
+        <!-- UBICACIÓN: COORDENADAS O MAPA INTERACTIVO -->
+        <div class="card" style="background:#f8fafc; margin-top:6px; box-shadow:none;">
+          <label style="font-size:0.84rem; font-weight:800; color:var(--primary-dark); display:block; margin-bottom:6px;">
+            📍 Ubicación de la Finca (coordenadas o toca el mapa)
+          </label>
+          <div class="grid-2">
+            <div class="form-group">
+              <label>Latitud</label>
+              <input type="text" id="f-lat" placeholder="Ej. 8.812345" oninput="syncMarkerFromInputs()" />
+            </div>
+            <div class="form-group">
+              <label>Longitud</label>
+              <input type="text" id="f-lon" placeholder="Ej. -82.741234" oninput="syncMarkerFromInputs()" />
+            </div>
+          </div>
+          <button type="button" class="btn btn-info btn-sm btn-block" onclick="captureGPS()">
+            📡 Usar GPS de mi celular ahora
+          </button>
+          <div id="picker-map"></div>
+          <small style="color:var(--muted); display:block; margin-top:6px;">
+            Toca cualquier punto del mapa para fijar la ubicación de la finca automáticamente. (Si estás sin internet, escribe la latitud y longitud o usa el GPS).
+          </small>
+        </div>
+
+        <!-- RUBROS (MÚLTIPLES POR PRODUCTOR) -->
+        <div style="margin-top:14px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <label style="font-size:0.9rem; font-weight:800; color:var(--text);">🌾 Rubros de la Finca</label>
+            <button type="button" class="btn btn-secondary btn-sm" onclick="addRubroRow()">+ Agregar otro rubro</button>
+          </div>
+          <div id="rubros-container"></div>
+          <div class="total-ha-bar" id="total-ha-display">Tamaño total de finca por rubros: 0.00 ha</div>
+        </div>
+
+        <div style="display:flex; gap:8px; margin-top:12px;">
+          <button type="submit" class="btn btn-primary btn-block" id="btn-save-producer">💾 Guardar Productor</button>
+          <button type="button" class="btn btn-secondary" onclick="resetForm()">Limpiar</button>
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- TAB 3: MAPA GENERAL -->
+  <section id="tab-mapa" class="tab-view">
+    <div class="card">
+      <h2 class="section-title">🗺️ Mapa General de Productores</h2>
+      <div id="general-map"></div>
+      <small style="color:var(--muted); display:block; margin-top:8px;">
+        Toca un marcador para ver el nombre del productor, área y rubros registrados.
+      </small>
+    </div>
+    <div class="card">
+      <h3 class="section-title">Listado con Coordenadas</h3>
+      <div id="map-coords-list"></div>
+    </div>
+  </section>
+
+  <!-- TAB 4: INFORMES Y RESPALDO -->
+  <section id="tab-informes" class="tab-view">
+    <div class="card">
+      <h2 class="section-title">📊 Resumen por Rubro</h2>
+      <div id="summary-by-rubro" style="font-size:0.88rem; line-height:1.6;"></div>
+    </div>
+    <div class="card">
+      <h2 class="section-title">Exportar y Respaldo</h2>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <button class="btn btn-primary btn-block" onclick="exportCSV()">📥 Exportar Base de Datos a Excel (CSV)</button>
+        <button class="btn btn-secondary btn-block" onclick="exportBackupJSON()">💾 Descargar Respaldo Completo (JSON)</button>
+        <button class="btn btn-whatsapp btn-block" onclick="copyReport()">📋 Copiar Resumen para WhatsApp</button>
+        <button class="btn btn-danger btn-block" onclick="clearAllData()">🗑️ Borrar todos los datos</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="active" onclick="switchTab('productores', this)"><span class="ico">👥</span>Productores</button>
+  <button onclick="switchTab('registro', this)"><span class="ico">➕</span>Registrar</button>
+  <button onclick="switchTab('mapa', this)"><span class="ico">🗺️</span>Mapa</button>
+  <button onclick="switchTab('informes', this)"><span class="ico">📊</span>Informes</button>
+</nav>
+
+<!-- MODAL: BASE DE DATOS / EXPEDIENTE Y SEGUIMIENTO DEL PRODUCTOR -->
+<div class="modal-backdrop" id="detailModal">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="detail-title">Expediente del Productor</h2>
+      <button type="button" class="icon-btn icon-btn-dark" onclick="closeDetailModal()">✕</button>
+    </div>
+    <div id="detail-body"></div>
+  </div>
+</div>
+
+<script src="./app.js"></script>
+</body>
+</html>

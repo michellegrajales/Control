@@ -1,0 +1,18 @@
+AGROSEGUIMIENTO · Publicación desde Android
+
+1. En Archivos o Files de Google, busca AgroSeguimiento_GitHub.zip en Descargas y pulsa Extraer. Abre la carpeta hasta ver index.html junto a app.js. El paquete tiene 12 archivos. Consérvalos juntos.
+2. En Chrome entra en https://github.com e inicia sesión. Si faltan opciones, activa Sitio para computadoras en el menú de tres puntos.
+3. Abre tu repositorio o crea uno en https://github.com/new con el nombre AgroSeguimiento. Para GitHub Free usa un repositorio público. Puedes inicializarlo con README. Nunca subas registros, respaldos JSON, archivos CSV ni datos personales.
+4. En Code, en la rama main, pulsa Add file > Upload files. Si el repositorio está vacío, usa uploading an existing file. Pulsa choose your files. Mantén presionado un archivo y selecciona los 12 archivos extraídos. Si el teléfono solo permite uno a la vez, añádelos por tandas. Pulsa Commit changes en main.
+5. En Code comprueba que index.html, app.js, estilos.css, leaflet.js, leaflet.css y los cinco PNG aparezcan juntos en el primer nivel. Los otros dos archivos son la licencia y esta guía. No subas el ZIP ni dejes los archivos dentro de otra carpeta. El nombre de inicio debe ser index.html, en minúsculas, sin espacios ni números. Si ya hay un index.html, respalda el anterior antes de sustituirlo.
+6. En Settings > Pages > Build and deployment elige Deploy from a branch. En Branch selecciona main y / (root). Pulsa Save. Si usaste otra rama, elige la que contiene los archivos.
+7. Espera a que termine la publicación. En Settings > Pages pulsa Visit site. Guarda esa dirección. Si tu repositorio se llama AgroSeguimiento, normalmente será https://TU-USUARIO.github.io/AgroSeguimiento/
+8. Prueba Registrar con datos ficticios, agrega un rubro, guarda y recarga. Verifica Productores e Informes. Autoriza la ubicación en Chrome para usar GPS. El mapa necesita internet para mostrar las calles. Puedes ingresar las coordenadas manualmente.
+9. Para tener un acceso en Android, abre el sitio publicado en Chrome y elige Agregar a pantalla principal.
+
+Si algo falla
+• Ves código o la lista de archivos. Abre Visit site desde Pages. La dirección del repositorio en github.com muestra el código.
+• Error 404. Revisa la rama, / (root), el nombre exacto index.html y la última publicación en Actions. Usa la dirección de Visit site respetando las mayúsculas.
+• Sin estilos o botones inactivos. Abre la dirección del sitio con app.js al final, por ejemplo https://TU-USUARIO.github.io/AgroSeguimiento/app.js. Debe mostrar código. Repite con estilos.css. Si aparece 404, vuelve a subir el archivo que falta al lado de index.html. Recarga la página.
+• Mapa vacío. Verifica internet, leaflet.js, leaflet.css y los PNG. Si falla el GPS, revisa el permiso de ubicación del sitio y del teléfono.
+• Los registros se guardan en el navegador de ese dispositivo. No hay sincronización ni servidor de datos. Usa Informes para descargar el respaldo JSON antes de borrar datos o cambiar de navegador, equipo o dirección. Para recuperar los registros usa el botón de carpeta y un respaldo propio. Conserva una copia privada antes de importar. Evita el modo incógnito.
